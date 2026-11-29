@@ -1,4 +1,5 @@
 #include <iostream>
+#include <fstream>
 #include <conio.h>
 #include <windows.h>
 #include <ctime>
@@ -10,6 +11,9 @@ using namespace std;
 
 char board[H][W] = {};
 int x, y, b;
+char cur[4][4];        // [Phú] khối đang rơi (bản sao, để xoay không làm hỏng blocks gốc)
+int score = 0;         // SV2 (Phát) cộng điểm vào biến này
+int highScore = 0;
 
 // Đủ 7 khối gạch chuẩn: 0:I, 1:O, 2:T, 3:S, 4:Z, 5:J, 6:L
 char blocks[7][4][4] = {
@@ -56,29 +60,80 @@ void gotoxy(int col, int row) {
     SetConsoleCursorPosition(GetStdHandle(STD_OUTPUT_HANDLE), coord);
 }
 
+// [Phú] Sinh khối mới. y = 1 để khối I không đè lên tường trên
+void spawnBlock() {
+    x = 5; y = 1; b = rand() % 7;
+    for (int i = 0; i < 4; i++)
+        for (int j = 0; j < 4; j++) cur[i][j] = blocks[b][i][j];
+}
+
 bool canMove(int dx, int dy) {
     for (int i = 0; i < 4; i++)
         for (int j = 0; j < 4; j++)
-            if (blocks[b][i][j] != ' ') {
+            if (cur[i][j] != ' ') {
                 int xt = x + j + dx;
                 int yt = y + i + dy;
-                if (xt < 1 || xt >= W - 1 || yt >= H - 1) return false;
-                if (yt >= 0 && board[yt][xt] != ' ') return false;
+                if (xt < 1 || xt >= W - 1 || yt < 1 || yt >= H - 1) return false;
+                if (board[yt][xt] != ' ') return false;
             }
     return true;
+}
+
+// [Phú] Xoay 90 độ theo chiều kim đồng hồ.
+// Gọi khi khối đang KHÔNG nằm trên board (sau boardDelBlock)
+void rotateBlock() {
+    if (b == 1) return;                 // khối O không cần xoay
+
+    int n = (b == 0) ? 4 : 3;           // khối I xoay trong ô 4x4, còn lại 3x3
+    int top = (b == 0) ? 0 : 1;
+
+    char old[4][4];
+    for (int i = 0; i < 4; i++)
+        for (int j = 0; j < 4; j++) old[i][j] = cur[i][j];
+
+    for (int i = 0; i < n; i++)
+        for (int j = 0; j < n; j++)
+            cur[top + i][j] = old[top + n - 1 - j][i];
+
+    // Kẹt tường/khối khác thì thử đẩy sang trái, phải (wall kick)
+    int kicks[5] = {0, -1, 1, -2, 2};
+    for (int k = 0; k < 5; k++)
+        if (canMove(kicks[k], 0)) {
+            x += kicks[k];
+            return;
+        }
+
+    // Không có chỗ (kể cả chạm đáy) thì trả lại như cũ
+    for (int i = 0; i < 4; i++)
+        for (int j = 0; j < 4; j++) cur[i][j] = old[i][j];
+}
+
+// [Phú] High Score
+int loadHighScore() {
+    ifstream file("highscore.txt");
+    int value = 0;
+    if (!(file >> value)) value = 0;    // chưa có file hoặc file lỗi
+    return value;
+}
+
+void saveHighScore() {
+    if (score <= highScore) return;
+    highScore = score;
+    ofstream file("highscore.txt");
+    file << highScore;
 }
 
 void block2Board() {
     for (int i = 0; i < 4; i++)
         for (int j = 0; j < 4; j++)
-            if (blocks[b][i][j] != ' ')
-                board[y + i][x + j] = blocks[b][i][j];
+            if (cur[i][j] != ' ')
+                board[y + i][x + j] = cur[i][j];
 }
 
 void boardDelBlock() {
     for (int i = 0; i < 4; i++)
         for (int j = 0; j < 4; j++)
-            if (blocks[b][i][j] != ' ')
+            if (cur[i][j] != ' ')
                 board[y + i][x + j] = ' ';
 }
 
@@ -93,6 +148,7 @@ void draw() {
     gotoxy(0, 0);
     for (int i = 0; i < H; i++, cout << endl)
         for (int j = 0; j < W; j++) cout << board[i][j];
+    cout << "Score: " << score << "   High Score: " << highScore << endl;
 }
 
 // SV2 (Phát) sẽ viết chức năng xóa hàng đầy tại đây
@@ -102,17 +158,21 @@ void removeLine() {
 
 int main() {
     srand((unsigned int)time(0));
-    x = 5; y = 0; b = rand() % 7;
+    highScore = loadHighScore();
     initBoard();
+    spawnBlock();
 
     while (1) {
         boardDelBlock();
         if (kbhit()) {
-            char c = getch();
-            if (c == 'a' && canMove(-1, 0)) x--;
-            if (c == 'd' && canMove(1, 0)) x++;
-            if (c == 'x' && canMove(0, 1)) y++;
-            if (c == 'q') break;
+            int c = getch();
+            if (c == 0 || c == 224) {           // phím mũi tên trả về 2 mã
+                c = getch();
+                if (c == 75 && canMove(-1, 0)) x--;     // trái
+                if (c == 77 && canMove(1, 0)) x++;      // phải
+                if (c == 80 && canMove(0, 1)) y++;      // xuống
+                if (c == 72) rotateBlock();             // lên: xoay
+            } else if (c == 'q') { block2Board(); break; }
         }
 
         if (canMove(0, 1)) {
@@ -120,7 +180,7 @@ int main() {
         } else {
             block2Board();
             removeLine();
-            x = 5; y = 0; b = rand() % 7;
+            spawnBlock();
             if (!canMove(0, 0)) break; // Game Over
         }
 
@@ -128,5 +188,10 @@ int main() {
         draw();
         Sleep(400);
     }
+
+    saveHighScore();
+    cout << "GAME OVER! High Score: " << highScore << endl;
+    cout << "Nhan phim bat ky de thoat..." << endl;
+    getch();
     return 0;
 }
