@@ -56,6 +56,14 @@ void gotoxy(int col, int row) {
     SetConsoleCursorPosition(GetStdHandle(STD_OUTPUT_HANDLE), coord);
 }
 
+void hideCursor() {
+    HANDLE consoleHandle = GetStdHandle(STD_OUTPUT_HANDLE);
+    CONSOLE_CURSOR_INFO info;
+    info.dwSize = 100;
+    info.bVisible = FALSE;
+    SetConsoleCursorInfo(consoleHandle, &info);
+}
+
 bool canMove(int dx, int dy) {
     for (int i = 0; i < 4; i++)
         for (int j = 0; j < 4; j++)
@@ -98,35 +106,66 @@ void draw() {
 // SV2 (Phát) sẽ viết chức năng xóa hàng đầy tại đây
 void removeLine() {
     // TODO: Kiểm tra hàng đầy từ dưới lên, xóa hàng và dồn các hàng trên xuống
+    
+}
+
+bool showStartMenu() {
+    while (true) {
+        system("cls");
+        cout << "=== GAME TETRIS - NHOM F5 ===\n";
+        cout << "1. Bat dau choi\n";
+        cout << "2. Thoat\n";
+        cout << "Chon (1-2): ";
+
+        char c = getch();
+        if (c == '1') {
+            system("cls");
+            return true;
+        }
+        if (c == '2') return false;
+    }
 }
 
 int main() {
     srand((unsigned int)time(0));
-    x = 5; y = 0; b = rand() % 7;
-    initBoard();
+    hideCursor();
 
-    while (1) {
-        boardDelBlock();
-        if (kbhit()) {
-            char c = getch();
-            if (c == 'a' && canMove(-1, 0)) x--;
-            if (c == 'd' && canMove(1, 0)) x++;
-            if (c == 'x' && canMove(0, 1)) y++;
-            if (c == 'q') break;
-        }
+    while (showStartMenu()) {
+        x = 5; y = 0; b = rand() % 7;
+        initBoard();
 
-        if (canMove(0, 1)) {
-            y++;
-        } else {
+        while (1) {
+            boardDelBlock();
+            if (kbhit()) {
+                char c = getch();
+                if (c == 'a' && canMove(-1, 0)) x--;
+                if (c == 'd' && canMove(1, 0)) x++;
+                if (c == 'x' && canMove(0, 1)) y++;
+                if (c == 'q') break;
+            }
+
+            if (canMove(0, 1)) {
+                y++;
+            } else {
+                block2Board();
+                removeLine();
+                x = 5; y = 0; b = rand() % 7;
+                if (!canMove(0, 0)) {
+                    block2Board();
+                    draw();
+                    cout << "\nGAME OVER! Nhan phim bat ky de ve Menu...";
+                    getch();
+                    break;
+                }
+            }
+
             block2Board();
-            removeLine();
-            x = 5; y = 0; b = rand() % 7;
-            if (!canMove(0, 0)) break; // Game Over
+            draw();
+            Sleep(400);
         }
-
-        block2Board();
-        draw();
-        Sleep(400);
     }
+
+    system("cls");
+    cout << "Da thoat tro choi!\n";
     return 0;
 }
