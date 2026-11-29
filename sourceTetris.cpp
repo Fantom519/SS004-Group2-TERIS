@@ -10,6 +10,8 @@ using namespace std;
 char board[H][W] = {};
 
 int x, y, b;
+int score = 0; // Biến lưu tổng điểm của người chơi
+
 char blocks[][4][4] ={
         {{' ','I',' ',' '},
          {' ','I',' ',' '},
@@ -114,15 +116,25 @@ void draw(){
     system("cls");
     for (int i = 0 ; i < H ; i++, cout<<endl)
         for (int j = 0 ; j < W ; j++) cout<<board[i][j];
+
+    // Hiển thị điểm số trực tiếp dưới khung chơi
+    cout << "Score: " << score << endl;
 }
 
-// ========================================================
-// NHIỆM VỤ 1: Hàm removeLine()
-// Kiểm tra hàng đầy, xóa hàng và dồn các hàng trên xuống
-// ========================================================
+void calculateScore(int linesCleared) {
+    switch (linesCleared) {
+        case 1: score += 100; break; // Xóa 1 hàng (Single)
+        case 2: score += 300; break; // Xóa 2 hàng (Double)
+        case 3: score += 500; break; // Xóa 3 hàng (Triple)
+        case 4: score += 800; break; // Xóa 4 hàng (Tetris)
+        default: break;
+    }
+}
+
 void removeLine() {
+    int linesCleared = 0; // Đếm số hàng đầy bị xóa trong 1 lượt
+
     for (int i = H - 2; i > 0; i--) {
-        // 1. Kiểm tra hàng thứ i có đầy hay không (bỏ qua 2 cột tường '#' ở 0 và W-1)
         bool isFull = true;
         for (int j = 1; j < W - 1; j++) {
             if (board[i][j] == ' ') {
@@ -131,22 +143,27 @@ void removeLine() {
             }
         }
 
-        // 2. Nếu hàng đầy: xóa hàng và dồn toàn bộ các hàng phía trên xuống 1 bậc
         if (isFull) {
+            linesCleared++; // Ghi nhận thêm 1 hàng được xóa
+
             for (int ii = i; ii > 1; ii--) {
                 for (int jj = 1; jj < W - 1; jj++) {
                     board[ii][jj] = board[ii - 1][jj];
                 }
             }
-            // Làm trống hàng trên cùng (ngay dưới viền '#' tại hàng 0)
             for (int jj = 1; jj < W - 1; jj++) {
                 board[1][jj] = ' ';
             }
 
-            i++; // Lùi chỉ số i lại để kiểm tra tiếp hàng vừa dồn xuống
+            i++;
             draw();
             _sleep(200);
         }
+    }
+
+    // Cộng điểm ngay sau khi hoàn tất việc xóa 1 - 4 hàng
+    if (linesCleared > 0) {
+        calculateScore(linesCleared);
     }
 }
 
