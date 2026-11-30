@@ -145,10 +145,33 @@ void initBoard() {
 }
 
 void draw() {
+    SetConsoleOutputCP(CP_UTF8);
     gotoxy(0, 0);
-    for (int i = 0; i < H; i++, cout << endl)
-        for (int j = 0; j < W; j++) cout << board[i][j];
-    cout << "Score: " << score << "   High Score: " << highScore << endl;
+
+    for (int i = 0; i < H; i++) {
+        for (int j = 0; j < W; j++) {
+
+            if (i == 0 && j == 0)
+                cout << "┌";
+            else if (i == 0 && j == W - 1)
+                cout << "┐";
+            else if (i == H - 1 && j == 0)
+                cout << "└";
+            else if (i == H - 1 && j == W - 1)
+                cout << "┘";
+            else if (i == 0 || i == H - 1)
+                cout << "─";
+            else if (j == 0 || j == W - 1)
+                cout << "│";
+            else
+                cout << board[i][j];
+        }
+
+        cout << endl;
+    }
+
+    cout << "Score: " << score
+         << "   High Score: " << highScore << endl;
 }
 
 // SV2 (Phát) sẽ viết chức năng xóa hàng đầy tại đây
