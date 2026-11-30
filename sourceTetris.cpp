@@ -12,10 +12,10 @@ using namespace std;
 #define W 15
 char board[H][W] = {};
 int x, y, b;
-char cur[4][4];        // [Phú] khối đang rơi (bản sao, để xoay không làm hỏng blocks gốc)
-int score = 0;         // SV2 (Phát) cộng điểm vào biến này
-int highScore = 0;
-double speed = 0.5; //them bien speed
+char cur[4][4];        // [Phú] Khối đang rơi (bản sao để xoay)
+int score = 0;         // [Phát] Điểm hiện tại
+int highScore = 0;     // [Phú] Điểm cao nhất
+double speed = 0.5;    // [Hoàng] Tốc độ rơi
 
 // Đủ 7 khối gạch chuẩn: 0:I, 1:O, 2:T, 3:S, 4:Z, 5:J, 6:L
 char blocks[7][4][4] = {
@@ -60,6 +60,14 @@ void gotoxy(int col, int row) {
     coord.X = col;
     coord.Y = row;
     SetConsoleCursorPosition(GetStdHandle(STD_OUTPUT_HANDLE), coord);
+}
+
+void hideCursor() {
+    HANDLE consoleHandle = GetStdHandle(STD_OUTPUT_HANDLE);
+    CONSOLE_CURSOR_INFO info;
+    info.dwSize = 100;
+    info.bVisible = FALSE;
+    SetConsoleCursorInfo(consoleHandle, &info);
 }
 
 // [Phú] Sinh khối mới. y = 1 để khối I không đè lên tường trên
@@ -138,19 +146,15 @@ void boardDelBlock() {
             if (cur[i][j] != ' ')
                 board[y + i][x + j] = ' ';
 }
+
 void initBoard(){
     for (int i = 0 ; i < H ; i++)
         for (int j = 0 ; j < W ; j++)
             if (i == 0 || i == H-1 || j ==0 || j == W-1) board[i][j] = '#';
             else board[i][j] = ' ';
 }
-void draw(){
-    system("cls");
 
-
-
-
-void draw() {
+void draw(bool isPaused = false) {
     static bool firstDraw = true;
 
     if (firstDraw) {
@@ -234,8 +238,14 @@ void draw() {
     cout << "\033[18;34H";
     cout << "Q     : Quit";
 
+    // Trang thai choi / tam dung cua Phong
     cout << "\033[21;1H";
     cout << "\033[K";
+    if (isPaused) {
+        cout << "Trang thai: DANG TAM DUNG (Nhan P de tiep tuc)...";
+    } else {
+        cout << "Trang thai: DANG CHOI";
+    }
 
     cout << flush;
 }
@@ -288,39 +298,114 @@ void removeLine() {
     }
 }
 
+bool showStartMenu() {
+    while (true) {
+        while (kbhit()) getch();
+        system("cls");
+        cout << "=== GAME TETRIS - NHOM F5 ===\n";
+        cout << "1. Bat dau choi\n";
+        cout << "2. Huong dan dieu khien\n";
+        cout << "3. Thoat\n";
+        cout << "Chon (1-3): ";
+
+        char c = getch();
+        if (c == '1') {
+            system("cls");
+            return true;
+        }
+        if (c == '2') {
+            while (kbhit()) getch();
+            system("cls");
+            cout << "=== HUONG DAN DIEU KHIEN ===\n";
+            cout << "- Phim Mui ten Trai  : Di chuyen sang trai\n";
+            cout << "- Phim Mui ten Phai  : Di chuyen sang phai\n";
+            cout << "- Phim Mui ten Len   : Xoay khoi gach\n";
+            cout << "- Phim Mui ten Xuong : Roi nhanh xuong\n";
+            cout << "- Phim P / p         : Tam dung / Tiep tuc\n";
+            cout << "- Phim Q / q         : Thoat ve Menu\n";
+            cout << "=============================\n";
+            cout << "Nhan phim bat ky de quay lai...";
+            getch();
+        }
+        if (c == '3') return false;
+    }
+}
+
 int main() {
     srand((unsigned int)time(0));
+    hideCursor();
     highScore = loadHighScore();
-    initBoard();
-    spawnBlock();
 
-    while (1) {
-        boardDelBlock();
-        if (kbhit()) {
-            int c = getch();
-            if (c == 0 || c == 224) {           // phím mũi tên trả về 2 mã
-                c = getch();
-                if (c == 75 && canMove(-1, 0)) x--;     // trái
-                if (c == 77 && canMove(1, 0)) x++;      // phải
-                if (c == 80 && canMove(0, 1)) y++;      // xuống
-                if (c == 72) rotateBlock();             // lên: xoay
-            } else if (c == 'q') { block2Board(); break; }
-        }
-        if (canMove(0,1)) y++;
-        else{
-            block2Board();
-            removeLine();
-            spawnBlock();
-            if (!canMove(0, 0)) break; // Game Over
-        }
+    while (showStartMenu()) {
+        score = 0;
+        speed = 0.5;
+        bool isPaused = false;
+
+        initBoard();
+        spawnBlock();
         block2Board();
-        draw();
-        std::this_thread::sleep_for(std::chrono::milliseconds((int)(speed*1000)));// bien speed su dung o day
+        draw(isPaused);
+
+        while (1) {
+            if (isPaused) {
+                if (kbhit()) {
+                    int c = getch();
+                    if (c == 'p' || c == 'P') {
+                        isPaused = false;
+                        draw(isPaused);
+                    } else if (c == 'q' || c == 'Q') {
+                        saveHighScore();
+                        break;
+                    }
+                }
+                Sleep(50);
+                continue;
+            }
+
+            boardDelBlock();
+            if (kbhit()) {
+                int c = getch();
+                if (c == 'p' || c == 'P') {
+                    isPaused = true;
+                    block2Board();
+                    draw(isPaused);
+                    continue;
+                } else if (c == 0 || c == 224) {           // phím mũi tên trả về 2 mã
+                    c = getch();
+                    if (c == 75 && canMove(-1, 0)) x--;     // trái
+                    if (c == 77 && canMove(1, 0)) x++;      // phải
+                    if (c == 80 && canMove(0, 1)) y++;      // xuống
+                    if (c == 72) rotateBlock();             // lên: xoay
+                } else if (c == 'q' || c == 'Q') {
+                    block2Board();
+                    saveHighScore();
+                    break;
+                }
+            }
+            if (canMove(0,1)) y++;
+            else{
+                block2Board();
+                removeLine();
+                spawnBlock();
+                if (!canMove(0, 0)) {
+                    block2Board();
+                    draw(false);
+                    saveHighScore();
+                    cout << "\033[22;1HGAME OVER! High Score: " << highScore << endl;
+                    cout << "Nhan phim bat ky de ve Menu..." << endl;
+                    Sleep(400);
+                    while (kbhit()) getch();
+                    getch();
+                    break;
+                }
+            }
+            block2Board();
+            draw(isPaused);
+            std::this_thread::sleep_for(std::chrono::milliseconds((int)(speed*1000)));// bien speed su dung o day
+        }
     }
 
-    saveHighScore();
-    cout << "GAME OVER! High Score: " << highScore << endl;
-    cout << "Nhan phim bat ky de thoat..." << endl;
-    getch();
+    system("cls");
+    cout << "Da thoat tro choi!" << endl;
     return 0;
 }
