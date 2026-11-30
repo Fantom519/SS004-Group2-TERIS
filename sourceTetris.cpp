@@ -9,7 +9,7 @@ using namespace std;
 char board[H][W] = {};
 
 int x, y, b;
-double speed = 0.5;
+double speed = 0.5; //them bien speed
 char blocks[][4][4] ={
         {{' ','I',' ',' '},
          {' ','I',' ',' '},
@@ -122,7 +122,7 @@ void removeLine(){
                     board[ii][jj] = board[ii-1][jj];
             i++;
             draw();
-            speed = speed * 0.8;
+            speed = speed * 0.8;//moi lan removeLine, speed giam dan
             std::this_thread::sleep_for(std::chrono::milliseconds(200));
         }
     }
@@ -150,7 +150,7 @@ int main()
         }
         block2Board();
         draw();
-        std::this_thread::sleep_for(std::chrono::milliseconds((int)(speed*1000)));
+        std::this_thread::sleep_for(std::chrono::milliseconds((int)(speed*1000)));// bien speed su dung o day
     }
     return 0;
 }
