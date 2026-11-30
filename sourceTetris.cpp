@@ -1,20 +1,21 @@
 #include <iostream>
 #include <fstream>
 #include <conio.h>
-#include <windows.h>
+#include <chrono>
+#include <thread>
 #include <ctime>
 #include <cstdlib>
+#include <windows.h>
 
 using namespace std;
-
 #define H 20
 #define W 15
-
 char board[H][W] = {};
 int x, y, b;
 char cur[4][4];        // [Phú] khối đang rơi (bản sao, để xoay không làm hỏng blocks gốc)
 int score = 0;         // SV2 (Phát) cộng điểm vào biến này
 int highScore = 0;
+double speed = 0.5; //them bien speed
 
 // Đủ 7 khối gạch chuẩn: 0:I, 1:O, 2:T, 3:S, 4:Z, 5:J, 6:L
 char blocks[7][4][4] = {
@@ -137,13 +138,14 @@ void boardDelBlock() {
             if (cur[i][j] != ' ')
                 board[y + i][x + j] = ' ';
 }
-
-void initBoard() {
-    for (int i = 0; i < H; i++)
-        for (int j = 0; j < W; j++)
-            if (i == 0 || i == H - 1 || j == 0 || j == W - 1) board[i][j] = '#';
+void initBoard(){
+    for (int i = 0 ; i < H ; i++)
+        for (int j = 0 ; j < W ; j++)
+            if (i == 0 || i == H-1 || j ==0 || j == W-1) board[i][j] = '#';
             else board[i][j] = ' ';
 }
+void draw(){
+    system("cls");
 
 
 
@@ -238,11 +240,52 @@ void draw() {
     cout << flush;
 }
 
+void calculateScore(int linesCleared) {
+    switch (linesCleared) {
+        case 1: score += 100; break; // Xóa 1 hàng (Single)
+        case 2: score += 300; break; // Xóa 2 hàng (Double)
+        case 3: score += 500; break; // Xóa 3 hàng (Triple)
+        case 4: score += 800; break; // Xóa 4 hàng (Tetris)
+        default: break;
+    }
+}
 
-
-// SV2 (Phát) sẽ viết chức năng xóa hàng đầy tại đây
 void removeLine() {
-    // TODO: Kiểm tra hàng đầy từ dưới lên, xóa hàng và dồn các hàng trên xuống
+    int linesCleared = 0; // Đếm số hàng đầy bị xóa trong 1 lượt
+
+    for (int i = H - 2; i > 0; i--) {
+        bool isFull = true;
+        for (int j = 1; j < W - 1; j++) {
+            if (board[i][j] == ' ') {
+                isFull = false;
+                break;
+            }
+        }
+
+        if (isFull) {
+            linesCleared++; // Ghi nhận thêm 1 hàng được xóa
+
+            for (int ii = i; ii > 1; ii--) {
+                for (int jj = 1; jj < W - 1; jj++) {
+                    board[ii][jj] = board[ii - 1][jj];
+                }
+            }
+            for (int jj = 1; jj < W - 1; jj++) {
+                board[1][jj] = ' ';
+            }
+
+            i++;
+            draw();
+            speed = speed * 0.8; // Mỗi lần xóa hàng, tốc độ rơi nhanh dần
+            if (speed < 0.05) speed = 0.05; // Giữ ngưỡng tối thiểu để không rơi tức thì
+            Sleep(200);
+        }
+    }
+
+    // Cộng điểm ngay sau khi hoàn tất việc xóa 1 - 4 hàng
+    if (linesCleared > 0) {
+        calculateScore(linesCleared);
+    }
 }
 
 int main() {
@@ -263,19 +306,16 @@ int main() {
                 if (c == 72) rotateBlock();             // lên: xoay
             } else if (c == 'q') { block2Board(); break; }
         }
-
-        if (canMove(0, 1)) {
-            y++;
-        } else {
+        if (canMove(0,1)) y++;
+        else{
             block2Board();
             removeLine();
             spawnBlock();
             if (!canMove(0, 0)) break; // Game Over
         }
-
         block2Board();
         draw();
-        Sleep(400);
+        std::this_thread::sleep_for(std::chrono::milliseconds((int)(speed*1000)));// bien speed su dung o day
     }
 
     saveHighScore();
