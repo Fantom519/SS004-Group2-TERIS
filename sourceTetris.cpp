@@ -3,6 +3,7 @@
 #include <conio.h>
 #include <windows.h>
 #include <ctime>
+#include <cstdlib>
 
 using namespace std;
 
@@ -144,9 +145,28 @@ void initBoard() {
             else board[i][j] = ' ';
 }
 
+
 void draw() {
-    SetConsoleOutputCP(CP_UTF8);
-    gotoxy(0, 0);
+    static bool firstDraw = true;
+
+    if (firstDraw) {
+        SetConsoleOutputCP(CP_UTF8);
+
+        HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
+        DWORD mode = 0;
+
+        if (GetConsoleMode(hOut, &mode)) {
+            SetConsoleMode(
+                hOut,
+                mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING
+            );
+        }
+
+        cout << "\033[2J";
+        firstDraw = false;
+    }
+
+    cout << "\033[H";
 
     for (int i = 0; i < H; i++) {
         for (int j = 0; j < W; j++) {
@@ -167,12 +187,16 @@ void draw() {
                 cout << board[i][j];
         }
 
-        cout << endl;
+        cout << "\033[K\n";
     }
 
     cout << "Score: " << score
-         << "   High Score: " << highScore << endl;
+         << "   High Score: " << highScore
+         << "\033[K" << endl;
+
+    cout << flush;
 }
+
 
 // SV2 (Phát) sẽ viết chức năng xóa hàng đầy tại đây
 void removeLine() {
