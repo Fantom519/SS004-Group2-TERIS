@@ -1,8 +1,9 @@
 #include <iostream>
 #include <fstream>
 #include <conio.h>
-#include <windows.h>
 #include <ctime>
+#include <cstdlib>
+#include <windows.h>
 
 using namespace std;
 
@@ -151,9 +152,50 @@ void draw() {
     cout << "Score: " << score << "   High Score: " << highScore << endl;
 }
 
-// SV2 (Phát) sẽ viết chức năng xóa hàng đầy tại đây
+void calculateScore(int linesCleared) {
+    switch (linesCleared) {
+        case 1: score += 100; break; // Xóa 1 hàng (Single)
+        case 2: score += 300; break; // Xóa 2 hàng (Double)
+        case 3: score += 500; break; // Xóa 3 hàng (Triple)
+        case 4: score += 800; break; // Xóa 4 hàng (Tetris)
+        default: break;
+    }
+}
+
 void removeLine() {
-    // TODO: Kiểm tra hàng đầy từ dưới lên, xóa hàng và dồn các hàng trên xuống
+    int linesCleared = 0; // Đếm số hàng đầy bị xóa trong 1 lượt
+
+    for (int i = H - 2; i > 0; i--) {
+        bool isFull = true;
+        for (int j = 1; j < W - 1; j++) {
+            if (board[i][j] == ' ') {
+                isFull = false;
+                break;
+            }
+        }
+
+        if (isFull) {
+            linesCleared++; // Ghi nhận thêm 1 hàng được xóa
+
+            for (int ii = i; ii > 1; ii--) {
+                for (int jj = 1; jj < W - 1; jj++) {
+                    board[ii][jj] = board[ii - 1][jj];
+                }
+            }
+            for (int jj = 1; jj < W - 1; jj++) {
+                board[1][jj] = ' ';
+            }
+
+            i++;
+            draw();
+            Sleep(200);
+        }
+    }
+
+    // Cộng điểm ngay sau khi hoàn tất việc xóa 1 - 4 hàng
+    if (linesCleared > 0) {
+        calculateScore(linesCleared);
+    }
 }
 
 int main() {
