@@ -147,6 +147,7 @@ void initBoard() {
 
 
 
+
 void draw() {
     static bool firstDraw = true;
 
@@ -169,6 +170,7 @@ void draw() {
 
     cout << "\033[H";
 
+    // Ve ban choi
     for (int i = 0; i < H; i++) {
         for (int j = 0; j < W; j++) {
 
@@ -193,9 +195,45 @@ void draw() {
         cout << "\033[K\n";
     }
 
-    cout << "Score: " << score
-         << "   High Score: " << highScore
-         << "\033[K" << endl;
+    // Bang thong tin ben phai
+    cout << "\033[2;34H";
+    cout << "====================";
+
+    cout << "\033[3;34H";
+    cout << "       TETRIS";
+
+    cout << "\033[4;34H";
+    cout << "====================";
+
+    cout << "\033[6;34H";
+    cout << "SCORE: " << score;
+
+    cout << "\033[8;34H";
+    cout << "HIGH SCORE: " << highScore;
+
+    cout << "\033[11;34H";
+    cout << "CONTROLS";
+
+    cout << "\033[12;34H";
+    cout << "--------------------";
+
+    cout << "\033[14;34H";
+    cout << "LEFT  : Move";
+
+    cout << "\033[15;34H";
+    cout << "RIGHT : Move";
+
+    cout << "\033[16;34H";
+    cout << "UP    : Rotate";
+
+    cout << "\033[17;34H";
+    cout << "DOWN  : Move down";
+
+    cout << "\033[18;34H";
+    cout << "Q     : Quit";
+
+    cout << "\033[21;1H";
+    cout << "\033[K";
 
     cout << flush;
 }
