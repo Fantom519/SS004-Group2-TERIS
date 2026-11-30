@@ -147,11 +147,97 @@ void initBoard(){
 void draw(){
     system("cls");
 
+
+
+
 void draw() {
-    gotoxy(0, 0);
-    for (int i = 0; i < H; i++, cout << endl)
-        for (int j = 0; j < W; j++) cout << board[i][j];
-    cout << "Score: " << score << "   High Score: " << highScore << endl;
+    static bool firstDraw = true;
+
+    if (firstDraw) {
+        SetConsoleOutputCP(CP_UTF8);
+
+        HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
+        DWORD mode = 0;
+
+        if (GetConsoleMode(hOut, &mode)) {
+            SetConsoleMode(
+                hOut,
+                mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING
+            );
+        }
+
+        cout << "\033[2J";
+        firstDraw = false;
+    }
+
+    cout << "\033[H";
+
+    // Ve ban choi
+    for (int i = 0; i < H; i++) {
+        for (int j = 0; j < W; j++) {
+
+            if (i == 0 && j == 0)
+                cout << "┌";
+            else if (i == 0 && j == W - 1)
+                cout << "┐";
+            else if (i == H - 1 && j == 0)
+                cout << "└";
+            else if (i == H - 1 && j == W - 1)
+                cout << "┘";
+            else if (i == 0 || i == H - 1)
+                cout << "──";
+            else if (j == 0 || j == W - 1)
+                cout << "│";
+            else if (board[i][j] == ' ' || board[i][j] == '\0')
+                cout << "  ";
+            else
+                cout << "██";
+        }
+
+        cout << "\033[K\n";
+    }
+
+    // Bang thong tin ben phai
+    cout << "\033[2;34H";
+    cout << "====================";
+
+    cout << "\033[3;34H";
+    cout << "       TETRIS";
+
+    cout << "\033[4;34H";
+    cout << "====================";
+
+    cout << "\033[6;34H";
+    cout << "SCORE: " << score;
+
+    cout << "\033[8;34H";
+    cout << "HIGH SCORE: " << highScore;
+
+    cout << "\033[11;34H";
+    cout << "CONTROLS";
+
+    cout << "\033[12;34H";
+    cout << "--------------------";
+
+    cout << "\033[14;34H";
+    cout << "LEFT  : Move";
+
+    cout << "\033[15;34H";
+    cout << "RIGHT : Move";
+
+    cout << "\033[16;34H";
+    cout << "UP    : Rotate";
+
+    cout << "\033[17;34H";
+    cout << "DOWN  : Move down";
+
+    cout << "\033[18;34H";
+    cout << "Q     : Quit";
+
+    cout << "\033[21;1H";
+    cout << "\033[K";
+
+    cout << flush;
 }
 
 void calculateScore(int linesCleared) {
