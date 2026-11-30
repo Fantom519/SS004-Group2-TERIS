@@ -146,6 +146,7 @@ void initBoard() {
 }
 
 
+
 void draw() {
     static bool firstDraw = true;
 
@@ -180,11 +181,13 @@ void draw() {
             else if (i == H - 1 && j == W - 1)
                 cout << "┘";
             else if (i == 0 || i == H - 1)
-                cout << "─";
+                cout << "──";
             else if (j == 0 || j == W - 1)
                 cout << "│";
+            else if (board[i][j] == ' ' || board[i][j] == '\0')
+                cout << "  ";
             else
-                cout << board[i][j];
+                cout << "██";
         }
 
         cout << "\033[K\n";
@@ -196,6 +199,7 @@ void draw() {
 
     cout << flush;
 }
+
 
 
 // SV2 (Phát) sẽ viết chức năng xóa hàng đầy tại đây
