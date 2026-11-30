@@ -122,7 +122,7 @@ void removeLine(){
                     board[ii][jj] = board[ii-1][jj];
             i++;
             draw();
-            speed = speed * 0.4;
+            speed = speed * 0.8;
             std::this_thread::sleep_for(std::chrono::milliseconds(200));
         }
     }
