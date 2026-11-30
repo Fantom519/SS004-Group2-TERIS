@@ -1,20 +1,21 @@
 #include <iostream>
 #include <fstream>
 #include <conio.h>
+#include <chrono>
+#include <thread>
 #include <ctime>
 #include <cstdlib>
 #include <windows.h>
 
 using namespace std;
-
 #define H 20
 #define W 15
-
 char board[H][W] = {};
 int x, y, b;
 char cur[4][4];        // [Phú] khối đang rơi (bản sao, để xoay không làm hỏng blocks gốc)
 int score = 0;         // SV2 (Phát) cộng điểm vào biến này
 int highScore = 0;
+double speed = 0.5; //them bien speed
 
 // Đủ 7 khối gạch chuẩn: 0:I, 1:O, 2:T, 3:S, 4:Z, 5:J, 6:L
 char blocks[7][4][4] = {
@@ -137,13 +138,14 @@ void boardDelBlock() {
             if (cur[i][j] != ' ')
                 board[y + i][x + j] = ' ';
 }
-
-void initBoard() {
-    for (int i = 0; i < H; i++)
-        for (int j = 0; j < W; j++)
-            if (i == 0 || i == H - 1 || j == 0 || j == W - 1) board[i][j] = '#';
+void initBoard(){
+    for (int i = 0 ; i < H ; i++)
+        for (int j = 0 ; j < W ; j++)
+            if (i == 0 || i == H-1 || j ==0 || j == W-1) board[i][j] = '#';
             else board[i][j] = ' ';
 }
+void draw(){
+    system("cls");
 
 void draw() {
     gotoxy(0, 0);
@@ -188,6 +190,8 @@ void removeLine() {
 
             i++;
             draw();
+            speed = speed * 0.8; // Mỗi lần xóa hàng, tốc độ rơi nhanh dần
+            if (speed < 0.05) speed = 0.05; // Giữ ngưỡng tối thiểu để không rơi tức thì
             Sleep(200);
         }
     }
@@ -216,19 +220,16 @@ int main() {
                 if (c == 72) rotateBlock();             // lên: xoay
             } else if (c == 'q') { block2Board(); break; }
         }
-
-        if (canMove(0, 1)) {
-            y++;
-        } else {
+        if (canMove(0,1)) y++;
+        else{
             block2Board();
             removeLine();
             spawnBlock();
             if (!canMove(0, 0)) break; // Game Over
         }
-
         block2Board();
         draw();
-        Sleep(400);
+        std::this_thread::sleep_for(std::chrono::milliseconds((int)(speed*1000)));// bien speed su dung o day
     }
 
     saveHighScore();
