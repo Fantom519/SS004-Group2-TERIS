@@ -1,103 +1,142 @@
 #include <iostream>
+#include <fstream>
 #include <conio.h>
 #include <chrono>
 #include <thread>
+#include <ctime>
+#include <cstdlib>
+#include <windows.h>
 
 using namespace std;
 #define H 20
 #define W 15
 char board[H][W] = {};
-
 int x, y, b;
+char cur[4][4];        // [Phú] khối đang rơi (bản sao, để xoay không làm hỏng blocks gốc)
+int score = 0;         // SV2 (Phát) cộng điểm vào biến này
+int highScore = 0;
 double speed = 0.5; //them bien speed
-char blocks[][4][4] ={
-        {{' ','I',' ',' '},
-         {' ','I',' ',' '},
-         {' ','I',' ',' '},
-         {' ','I',' ',' '}},
-        {{' ','I',' ',' '},
-         {' ','I',' ',' '},
-         {' ','I',' ',' '},
-         {' ','I',' ',' '}},
-        {{' ',' ',' ',' '},
-         {' ','O','O',' '},
-         {' ','O','O',' '},
-         {' ',' ',' ',' '}},
-        {{' ',' ',' ',' '},
-         {' ','O','O',' '},
-         {' ','O','O',' '},
-         {' ',' ',' ',' '}},
-        {{' ',' ',' ',' '},
-         {' ','O','O',' '},
-         {' ','O','O',' '},
-         {' ',' ',' ',' '}},
-        {{' ',' ',' ',' '},
-         {' ','O','O',' '},
-         {' ','O','O',' '},
-         {' ',' ',' ',' '}},
-        {{' ',' ',' ',' '},
-         {' ','O','O',' '},
-         {' ','O','O',' '},
-         {' ',' ',' ',' '}},
-        {{' ',' ',' ',' '},
-         {' ','O','O',' '},
-         {' ','O','O',' '},
-         {' ',' ',' ',' '}},
-        {{' ',' ',' ',' '},
-         {' ','O','O',' '},
-         {' ','O','O',' '},
-         {' ',' ',' ',' '}},
-        {{' ',' ',' ',' '},
-         {'I','I','I','I'},
-         {' ',' ',' ',' '},
-         {' ',' ',' ',' '}},
-        {{' ',' ',' ',' '},
-         {' ','O','O',' '},
-         {' ','O','O',' '},
-         {' ',' ',' ',' '}},
-        {{' ',' ',' ',' '},
-         {' ','T',' ',' '},
-         {'T','T','T',' '},
-         {' ',' ',' ',' '}},
-        {{' ',' ',' ',' '},
-         {' ','S','S',' '},
-         {'S','S',' ',' '},
-         {' ',' ',' ',' '}},
-        {{' ',' ',' ',' '},
-         {'Z','Z',' ',' '},
-         {' ','Z','Z',' '},
-         {' ',' ',' ',' '}},
-        {{' ',' ',' ',' '},
-         {'J',' ',' ',' '},
-         {'J','J','J',' '},
-         {' ',' ',' ',' '}},
-        {{' ',' ',' ',' '},
-         {' ',' ','L',' '},
-         {'L','L','L',' '},
-         {' ',' ',' ',' '}}
+
+// Đủ 7 khối gạch chuẩn: 0:I, 1:O, 2:T, 3:S, 4:Z, 5:J, 6:L
+char blocks[7][4][4] = {
+    {{' ','I',' ',' '},
+     {' ','I',' ',' '},
+     {' ','I',' ',' '},
+     {' ','I',' ',' '}},
+
+    {{' ',' ',' ',' '},
+     {' ','O','O',' '},
+     {' ','O','O',' '},
+     {' ',' ',' ',' '}},
+
+    {{' ',' ',' ',' '},
+     {' ','T',' ',' '},
+     {'T','T','T',' '},
+     {' ',' ',' ',' '}},
+
+    {{' ',' ',' ',' '},
+     {' ','S','S',' '},
+     {'S','S',' ',' '},
+     {' ',' ',' ',' '}},
+
+    {{' ',' ',' ',' '},
+     {'Z','Z',' ',' '},
+     {' ','Z','Z',' '},
+     {' ',' ',' ',' '}},
+
+    {{' ',' ',' ',' '},
+     {'J',' ',' ',' '},
+     {'J','J','J',' '},
+     {' ',' ',' ',' '}},
+
+    {{' ',' ',' ',' '},
+     {' ',' ','L',' '},
+     {'L','L','L',' '},
+     {' ',' ',' ',' '}}
 };
-bool canMove(int dx, int dy){
-    for (int i = 0; i < 4; i++ )
-        for (int j = 0; j < 4; j++ )
-            if (blocks[b][i][j] != ' ') {
+
+void gotoxy(int col, int row) {
+    COORD coord;
+    coord.X = col;
+    coord.Y = row;
+    SetConsoleCursorPosition(GetStdHandle(STD_OUTPUT_HANDLE), coord);
+}
+
+// [Phú] Sinh khối mới. y = 1 để khối I không đè lên tường trên
+void spawnBlock() {
+    x = 5; y = 1; b = rand() % 7;
+    for (int i = 0; i < 4; i++)
+        for (int j = 0; j < 4; j++) cur[i][j] = blocks[b][i][j];
+}
+
+bool canMove(int dx, int dy) {
+    for (int i = 0; i < 4; i++)
+        for (int j = 0; j < 4; j++)
+            if (cur[i][j] != ' ') {
                 int xt = x + j + dx;
                 int yt = y + i + dy;
-                if (xt < 1 || xt >= W-1 || yt >= H-1 ) return false;
+                if (xt < 1 || xt >= W - 1 || yt < 1 || yt >= H - 1) return false;
                 if (board[yt][xt] != ' ') return false;
             }
     return true;
 }
-void block2Board(){
-    for (int i = 0; i < 4; i++ )
-        for (int j = 0; j < 4; j++ )
-            if (blocks[b][i][j] != ' ')
-                board[y+i][x+j] = blocks[b][i][j];
+
+// [Phú] Xoay 90 độ theo chiều kim đồng hồ.
+// Gọi khi khối đang KHÔNG nằm trên board (sau boardDelBlock)
+void rotateBlock() {
+    if (b == 1) return;                 // khối O không cần xoay
+
+    int n = (b == 0) ? 4 : 3;           // khối I xoay trong ô 4x4, còn lại 3x3
+    int top = (b == 0) ? 0 : 1;
+
+    char old[4][4];
+    for (int i = 0; i < 4; i++)
+        for (int j = 0; j < 4; j++) old[i][j] = cur[i][j];
+
+    for (int i = 0; i < n; i++)
+        for (int j = 0; j < n; j++)
+            cur[top + i][j] = old[top + n - 1 - j][i];
+
+    // Kẹt tường/khối khác thì thử đẩy sang trái, phải (wall kick)
+    int kicks[5] = {0, -1, 1, -2, 2};
+    for (int k = 0; k < 5; k++)
+        if (canMove(kicks[k], 0)) {
+            x += kicks[k];
+            return;
+        }
+
+    // Không có chỗ (kể cả chạm đáy) thì trả lại như cũ
+    for (int i = 0; i < 4; i++)
+        for (int j = 0; j < 4; j++) cur[i][j] = old[i][j];
 }
-void boardDelBlock(){
-    for (int i = 0; i < 4; i++ )
-        for (int j = 0; j < 4; j++ )
-            if (blocks[b][i][j] != ' ')
-                board[y+i][x+j] = ' ';
+
+// [Phú] High Score
+int loadHighScore() {
+    ifstream file("highscore.txt");
+    int value = 0;
+    if (!(file >> value)) value = 0;    // chưa có file hoặc file lỗi
+    return value;
+}
+
+void saveHighScore() {
+    if (score <= highScore) return;
+    highScore = score;
+    ofstream file("highscore.txt");
+    file << highScore;
+}
+
+void block2Board() {
+    for (int i = 0; i < 4; i++)
+        for (int j = 0; j < 4; j++)
+            if (cur[i][j] != ' ')
+                board[y + i][x + j] = cur[i][j];
+}
+
+void boardDelBlock() {
+    for (int i = 0; i < 4; i++)
+        for (int j = 0; j < 4; j++)
+            if (cur[i][j] != ' ')
+                board[y + i][x + j] = ' ';
 }
 void initBoard(){
     for (int i = 0 ; i < H ; i++)
@@ -108,49 +147,94 @@ void initBoard(){
 void draw(){
     system("cls");
 
-    for (int i = 0 ; i < H ; i++, cout<<endl)
-        for (int j = 0 ; j < W ; j++) cout<<board[i][j];
+void draw() {
+    gotoxy(0, 0);
+    for (int i = 0; i < H; i++, cout << endl)
+        for (int j = 0; j < W; j++) cout << board[i][j];
+    cout << "Score: " << score << "   High Score: " << highScore << endl;
 }
-void removeLine(){
-    int i,j;
-    for (i = H-2 ; i > 0 ; i-- ){
-        for (j = 0 ; j < W ; j++)
-            if (board[i][j] == ' ') break;
-        if (j == W){
-            for (int ii = i ; ii > 0 ; ii--)
-                for (int jj = 0; jj < W; jj++)
-                    board[ii][jj] = board[ii-1][jj];
-            i++;
-            draw();
-            speed = speed * 0.8;//moi lan removeLine, speed giam dan
-            std::this_thread::sleep_for(std::chrono::milliseconds(200));
-        }
+
+void calculateScore(int linesCleared) {
+    switch (linesCleared) {
+        case 1: score += 100; break; // Xóa 1 hàng (Single)
+        case 2: score += 300; break; // Xóa 2 hàng (Double)
+        case 3: score += 500; break; // Xóa 3 hàng (Triple)
+        case 4: score += 800; break; // Xóa 4 hàng (Tetris)
+        default: break;
     }
 }
 
-int main()
-{
-    srand(time(0));
-    x = 5; y = 0; b = rand()%7;
+void removeLine() {
+    int linesCleared = 0; // Đếm số hàng đầy bị xóa trong 1 lượt
+
+    for (int i = H - 2; i > 0; i--) {
+        bool isFull = true;
+        for (int j = 1; j < W - 1; j++) {
+            if (board[i][j] == ' ') {
+                isFull = false;
+                break;
+            }
+        }
+
+        if (isFull) {
+            linesCleared++; // Ghi nhận thêm 1 hàng được xóa
+
+            for (int ii = i; ii > 1; ii--) {
+                for (int jj = 1; jj < W - 1; jj++) {
+                    board[ii][jj] = board[ii - 1][jj];
+                }
+            }
+            for (int jj = 1; jj < W - 1; jj++) {
+                board[1][jj] = ' ';
+            }
+
+            i++;
+            draw();
+            speed = speed * 0.8; // Mỗi lần xóa hàng, tốc độ rơi nhanh dần
+            if (speed < 0.05) speed = 0.05; // Giữ ngưỡng tối thiểu để không rơi tức thì
+            Sleep(200);
+        }
+    }
+
+    // Cộng điểm ngay sau khi hoàn tất việc xóa 1 - 4 hàng
+    if (linesCleared > 0) {
+        calculateScore(linesCleared);
+    }
+}
+
+int main() {
+    srand((unsigned int)time(0));
+    highScore = loadHighScore();
     initBoard();
-    while (1){
+    spawnBlock();
+
+    while (1) {
         boardDelBlock();
-        if (kbhit()){
-            char c = getch();
-            if (c == 'a' && canMove(-1,0)) x--;
-            if (c == 'd' && canMove( 1,0)) x++;
-            if (c == 'x' && canMove( 0,1)) y++;
-            if (c == 'q') break;
+        if (kbhit()) {
+            int c = getch();
+            if (c == 0 || c == 224) {           // phím mũi tên trả về 2 mã
+                c = getch();
+                if (c == 75 && canMove(-1, 0)) x--;     // trái
+                if (c == 77 && canMove(1, 0)) x++;      // phải
+                if (c == 80 && canMove(0, 1)) y++;      // xuống
+                if (c == 72) rotateBlock();             // lên: xoay
+            } else if (c == 'q') { block2Board(); break; }
         }
         if (canMove(0,1)) y++;
         else{
             block2Board();
             removeLine();
-            x = 5; y = 0; b = rand()%7;
+            spawnBlock();
+            if (!canMove(0, 0)) break; // Game Over
         }
         block2Board();
         draw();
         std::this_thread::sleep_for(std::chrono::milliseconds((int)(speed*1000)));// bien speed su dung o day
     }
+
+    saveHighScore();
+    cout << "GAME OVER! High Score: " << highScore << endl;
+    cout << "Nhan phim bat ky de thoat..." << endl;
+    getch();
     return 0;
 }
