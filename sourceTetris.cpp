@@ -7,15 +7,19 @@
 #include <cstdlib>
 #include <windows.h>
 
+#ifndef ENABLE_VIRTUAL_TERMINAL_PROCESSING
+#define ENABLE_VIRTUAL_TERMINAL_PROCESSING 0x0004
+#endif
+
 using namespace std;
 
 #define H 20
 #define W 15
 
 char board[H][W] = {};
-int score = 0;         // [Phát] Điểm hiện tại
-int highScore = 0;     // [Phú] Điểm cao nhất
-double speed = 0.5;    // [Hoàng] Thời gian trễ giữa các nhịp rơi
+int score = 0;         // Điểm hiện tại
+int highScore = 0;     // Điểm cao nhất
+double speed = 0.5;    // Thời gian trễ giữa các nhịp rơi
 
 // =========================================================================
 // [Tuần 3 - OOP] LỚP CƠ SỞ TRỪU TƯỢNG BLOCKS & CÁC LỚP CON KẾ THỪA
@@ -109,7 +113,7 @@ public:
         shape[2][1] = 'I';
         shape[3][1] = 'I';
     }
-    void rotate() override { rotateMatrix(4, 0); } // Khối I xoay trong khung 4x4
+    void rotate() override { rotateMatrix(4, 0); }
 };
 
 class BlockO : public Blocks {
@@ -118,7 +122,7 @@ public:
         shape[1][1] = 'O'; shape[1][2] = 'O';
         shape[2][1] = 'O'; shape[2][2] = 'O';
     }
-    void rotate() override {} // Khối vuông O giữ nguyên khi xoay
+    void rotate() override {}
 };
 
 class BlockT : public Blocks {
@@ -166,7 +170,6 @@ public:
     void rotate() override { rotateMatrix(3, 1); }
 };
 
-// Hàm khởi tạo ngẫu nhiên một đối tượng thuộc 1 trong 7 lớp con
 Blocks* spawnRandomBlock() {
     switch (rand() % 7) {
         case 0: return new BlockI();
@@ -332,6 +335,7 @@ void removeLine() {
 
     if (linesCleared > 0) {
         calculateScore(linesCleared);
+        draw();
     }
 }
 
@@ -358,7 +362,7 @@ bool showStartMenu() {
             cout << "- Phim Mui ten Phai  : Di chuyen sang phai\n";
             cout << "- Phim Mui ten Len   : Xoay khoi gach\n";
             cout << "- Phim Mui ten Xuong : Roi nhanh xuong\n";
-            cout << "- Phim Space         : Tha roi xuong day ngay lap tuc\n";
+            cout << "- Phim Space         : Roi thang xuong day (Hard Drop)\n";
             cout << "- Phim P / p         : Tam dung / Tiep tuc\n";
             cout << "- Phim Q / q         : Thoat ve Menu\n";
             cout << "=============================\n";
@@ -408,6 +412,31 @@ int main() {
                     currentBlock->placeOnBoard();
                     draw(isPaused);
                     continue;
+                } else if (c == 32) {
+                    // Hard Drop khi bấm phím Space (ASCII 32)
+                    currentBlock->hardDrop();
+                    currentBlock->placeOnBoard();
+                    removeLine();
+
+                    delete currentBlock;
+                    currentBlock = spawnRandomBlock();
+
+                    if (!currentBlock->canMove(0, 0)) {
+                        currentBlock->placeOnBoard();
+                        draw(false);
+                        saveHighScore();
+                        cout << "\033[22;1HGAME OVER! High Score: " << highScore << endl;
+                        cout << "Nhan phim bat ky de ve Menu..." << endl;
+                        Sleep(400);
+                        while (kbhit()) getch();
+                        getch();
+                        break;
+                    }
+
+                    currentBlock->placeOnBoard();
+                    draw(isPaused);
+                    std::this_thread::sleep_for(std::chrono::milliseconds((int)(speed * 1000)));
+                    continue;
                 } else if (c == 0 || c == 224) {
                     c = getch();
                     if (c == 75) currentBlock->moveLeft();
@@ -430,7 +459,7 @@ int main() {
                 currentBlock->placeOnBoard();
                 removeLine();
 
-                delete currentBlock; // Giải phóng khối cũ trước khi tạo khối mới
+                delete currentBlock;
                 currentBlock = spawnRandomBlock();
 
                 if (!currentBlock->canMove(0, 0)) {
@@ -451,7 +480,7 @@ int main() {
             std::this_thread::sleep_for(std::chrono::milliseconds((int)(speed * 1000)));
         }
 
-        delete currentBlock; // Giải phóng bộ nhớ khi kết thúc ván chơi
+        delete currentBlock;
     }
 
     system("cls");
