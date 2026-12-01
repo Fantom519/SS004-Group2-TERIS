@@ -76,6 +76,16 @@ public:
     void moveDown()  { if (canMove(0, 1))  y++; }
     void fallStep()  { y++; }
 
+    // Thả rơi khối xuống thấp nhất có thể, trả về số ô đã rơi
+    int hardDrop() {
+        int dropped = 0;
+        while (canMove(0, 1)) {
+            y++;
+            dropped++;
+        }
+        return dropped;
+    }
+
     void placeOnBoard() const {
         for (int i = 0; i < 4; i++)
             for (int j = 0; j < 4; j++)
@@ -401,6 +411,9 @@ int main() {
                     if (c == 77) currentBlock->moveRight();
                     if (c == 80) currentBlock->moveDown();
                     if (c == 72) currentBlock->rotate(); // Gọi đa hình
+                } else if (c == 32) { // Phím Space - Hard Drop
+                    int droppedRows = currentBlock->hardDrop();
+                    score += droppedRows * 2; // Thưởng 2 điểm mỗi ô thả nhanh
                 } else if (c == 'q' || c == 'Q') {
                     currentBlock->placeOnBoard();
                     saveHighScore();
