@@ -76,6 +76,16 @@ public:
     void moveDown()  { if (canMove(0, 1))  y++; }
     void fallStep()  { y++; }
 
+    // Thả rơi khối xuống thấp nhất có thể, trả về số ô đã rơi
+    int hardDrop() {
+        int dropped = 0;
+        while (canMove(0, 1)) {
+            y++;
+            dropped++;
+        }
+        return dropped;
+    }
+
     void placeOnBoard() const {
         for (int i = 0; i < 4; i++)
             for (int j = 0; j < 4; j++)
@@ -264,6 +274,8 @@ void draw(bool isPaused = false) {
     cout << "\033[15;34HRIGHT : Move";
     cout << "\033[16;34HUP    : Rotate";
     cout << "\033[17;34HDOWN  : Move down";
+    cout << "\033[19;34HSPACE : Hard drop";
+
     cout << "\033[18;34HQ     : Quit";
 
     cout << "\033[21;1H\033[K";
@@ -346,6 +358,7 @@ bool showStartMenu() {
             cout << "- Phim Mui ten Phai  : Di chuyen sang phai\n";
             cout << "- Phim Mui ten Len   : Xoay khoi gach\n";
             cout << "- Phim Mui ten Xuong : Roi nhanh xuong\n";
+            cout << "- Phim Space         : Tha roi xuong day ngay lap tuc\n";
             cout << "- Phim P / p         : Tam dung / Tiep tuc\n";
             cout << "- Phim Q / q         : Thoat ve Menu\n";
             cout << "=============================\n";
@@ -401,6 +414,9 @@ int main() {
                     if (c == 77) currentBlock->moveRight();
                     if (c == 80) currentBlock->moveDown();
                     if (c == 72) currentBlock->rotate(); // Gọi đa hình
+                } else if (c == 32) { // Phím Space - Hard Drop
+                    int droppedRows = currentBlock->hardDrop();
+                    score += droppedRows * 2; // Thưởng 2 điểm mỗi ô thả nhanh
                 } else if (c == 'q' || c == 'Q') {
                     currentBlock->placeOnBoard();
                     saveHighScore();
