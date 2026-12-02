@@ -291,6 +291,26 @@ void draw(bool isPaused = false, const Blocks* nextBlock = nullptr) {
     cout << "\033[6;34HSCORE: " << score;
     cout << "\033[8;34HHIGH SCORE: " << highScore;
 
+    // Khung xem truoc khoi tiep theo (NEXT)
+    cout << "\033[2;58H   NEXT";
+    cout << "\033[3;58H┌────────┐";
+    for (int r = 0; r < 4; r++) {
+        cout << "\033[" << (4 + r) << ";58H│";
+        for (int c = 0; c < 4; c++) {
+            char cell = (nextBlock != nullptr) ? nextBlock->getCell(r, c) : ' ';
+            if (cell != ' ' && cell != '\0') {
+                cout << flush;
+                SetConsoleTextAttribute(hOut, getBlockColor(cell));
+                cout << "██" << flush;
+                SetConsoleTextAttribute(hOut, 7);
+            } else {
+                cout << "  ";
+            }
+        }
+        cout << "│";
+    }
+    cout << "\033[8;58H└────────┘";
+
     cout << "\033[11;34HCONTROLS";
     cout << "\033[12;34H--------------------";
     cout << "\033[14;34HLEFT  : Move";
