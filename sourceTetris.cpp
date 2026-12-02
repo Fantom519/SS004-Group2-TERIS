@@ -63,6 +63,12 @@ public:
     // Phương thức thuần ảo thể hiện tính đa hình khi xoay từng loại khối
     virtual void rotate() = 0;
 
+    // Lấy ma trận 4x4 để vẽ khung xem trước (Next Block)
+    void getPreviewMatrix(char out[4][4]) const {
+        for (int i = 0; i < 4; i++)
+            for (int j = 0; j < 4; j++) out[i][j] = shape[i][j];
+    }
+
     bool canMove(int dx, int dy) const {
         for (int i = 0; i < 4; i++)
             for (int j = 0; j < 4; j++)
@@ -185,6 +191,19 @@ Blocks* spawnRandomBlock() {
 // =========================================================================
 // CÁC HÀM XỬ LÝ CONSOLE, ĐIỂM SỐ & LUỒNG GAME
 // =========================================================================
+const char* getBlockColor(char cell) {
+    switch (cell) {
+        case 'I': return "\033[96m"; // Cyan sáng
+        case 'O': return "\033[93m"; // Vàng sáng
+        case 'T': return "\033[95m"; // Tím sáng
+        case 'S': return "\033[92m"; // Xanh lá sáng
+        case 'Z': return "\033[91m"; // Đỏ sáng
+        case 'J': return "\033[94m"; // Xanh dương sáng
+        case 'L': return "\033[33m"; // Cam / Vàng đậm
+        default:  return "\033[0m";
+    }
+}
+
 void gotoxy(int col, int row) {
     COORD coord;
     coord.X = col;
@@ -221,7 +240,7 @@ void initBoard() {
             else board[i][j] = ' ';
 }
 
-void draw(bool isPaused = false) {
+void draw(const Blocks* nextBlock, bool isPaused = false) {
     static bool firstDraw = true;
 
     if (firstDraw) {
@@ -260,7 +279,7 @@ void draw(bool isPaused = false) {
             else if (board[i][j] == ' ' || board[i][j] == '\0')
                 cout << "  ";
             else
-                cout << "██";
+                cout << getBlockColor(board[i][j]) << "██\033[0m";
         }
         cout << "\033[K\n";
     }
@@ -268,19 +287,37 @@ void draw(bool isPaused = false) {
     cout << "\033[2;34H====================";
     cout << "\033[3;34H       TETRIS";
     cout << "\033[4;34H====================";
-    cout << "\033[6;34HSCORE: " << score << "      ";
-    cout << "\033[8;34HHIGH SCORE: " << highScore << "      ";
+    cout << "\033[6;34HSCORE      : " << score << "\033[K";
+    cout << "\033[7;34HHIGH SCORE : " << highScore << "\033[K";
 
-    cout << "\033[11;34HCONTROLS";
-    cout << "\033[12;34H--------------------";
-    cout << "\033[14;34HLEFT  : Move";
-    cout << "\033[15;34HRIGHT : Move";
-    cout << "\033[16;34HUP    : Rotate";
-    cout << "\033[17;34HDOWN  : Move down";
-    cout << "\033[18;34HSPACE : Hard drop";
-    cout << "\033[19;34HQ     : Quit";
+    cout << "\033[9;34HNEXT BLOCK:";
+    cout << "\033[10;34H┌────────┐";
+    char preview[4][4] = {};
+    if (nextBlock != nullptr) {
+        nextBlock->getPreviewMatrix(preview);
+    }
+    for (int r = 0; r < 4; r++) {
+        cout << "\033[" << (11 + r) << ";34H│";
+        for (int c = 0; c < 4; c++) {
+            if (preview[r][c] != ' ' && preview[r][c] != '\0') {
+                cout << getBlockColor(preview[r][c]) << "██\033[0m";
+            } else {
+                cout << "  ";
+            }
+        }
+        cout << "│";
+    }
+    cout << "\033[15;34H└────────┘";
 
-    cout << "\033[21;1H\033[K";
+    cout << "\033[16;34HCONTROLS";
+    cout << "\033[17;34H--------------------";
+    cout << "\033[18;34HLEFT/RIGHT: Move";
+    cout << "\033[19;34HUP        : Rotate";
+    cout << "\033[20;34HDOWN      : Move down";
+    cout << "\033[21;34HSPACE     : Hard drop";
+    cout << "\033[22;34HP / Q     : Pause / Quit";
+
+    cout << "\033[24;1H\033[K";
     if (isPaused) {
         cout << "Trang thai: DANG TAM DUNG (Nhan P de tiep tuc)...";
     } else {
@@ -300,7 +337,7 @@ void calculateScore(int linesCleared) {
     }
 }
 
-void removeLine() {
+void removeLine(const Blocks* nextBlock) {
     int linesCleared = 0;
 
     for (int i = H - 2; i > 0; i--) {
@@ -325,7 +362,7 @@ void removeLine() {
             }
 
             i++;
-            draw();
+            draw(nextBlock);
             speed = speed * 0.8;
             if (speed < 0.05) speed = 0.05;
             Sleep(200);
@@ -334,7 +371,7 @@ void removeLine() {
 
     if (linesCleared > 0) {
         calculateScore(linesCleared);
-        draw();
+        draw(nextBlock);
     }
 }
 
@@ -412,8 +449,9 @@ int main() {
 
             initBoard();
             Blocks* currentBlock = spawnRandomBlock();
+            Blocks* nextBlock = spawnRandomBlock();
             currentBlock->placeOnBoard();
-            draw(isPaused);
+            draw(nextBlock, isPaused);
 
             while (1) {
                 if (isPaused) {
@@ -421,7 +459,7 @@ int main() {
                         int c = getch();
                         if (c == 'p' || c == 'P') {
                             isPaused = false;
-                            draw(isPaused);
+                            draw(nextBlock, isPaused);
                         } else if (c == 'q' || c == 'Q') {
                             saveHighScore();
                             break;
@@ -437,29 +475,12 @@ int main() {
                     if (c == 'p' || c == 'P') {
                         isPaused = true;
                         currentBlock->placeOnBoard();
-                        draw(isPaused);
+                        draw(nextBlock, isPaused);
                         continue;
                     } else if (c == 32) {
                         // Phím Space - Hard Drop
                         int droppedRows = currentBlock->hardDrop();
                         score += droppedRows * 2;
-                        currentBlock->placeOnBoard();
-                        removeLine();
-
-                        delete currentBlock;
-                        currentBlock = spawnRandomBlock();
-
-                        if (!currentBlock->canMove(0, 0)) {
-                            currentBlock->placeOnBoard();
-                            draw(false);
-                            playAgain = handleGameOver();
-                            break;
-                        }
-
-                        currentBlock->placeOnBoard();
-                        draw(isPaused);
-                        std::this_thread::sleep_for(std::chrono::milliseconds((int)(speed * 1000)));
-                        continue;
                     } else if (c == 0 || c == 224) {
                         c = getch();
                         if (c == 75) currentBlock->moveLeft();
@@ -477,25 +498,27 @@ int main() {
                     currentBlock->fallStep();
                 } else {
                     currentBlock->placeOnBoard();
-                    removeLine();
+                    removeLine(nextBlock);
 
                     delete currentBlock;
-                    currentBlock = spawnRandomBlock();
+                    currentBlock = nextBlock;
+                    nextBlock = spawnRandomBlock();
 
                     if (!currentBlock->canMove(0, 0)) {
                         currentBlock->placeOnBoard();
-                        draw(false);
+                        draw(nextBlock, false);
                         playAgain = handleGameOver();
                         break;
                     }
                 }
 
                 currentBlock->placeOnBoard();
-                draw(isPaused);
+                draw(nextBlock, isPaused);
                 std::this_thread::sleep_for(std::chrono::milliseconds((int)(speed * 1000)));
             }
 
             delete currentBlock;
+            delete nextBlock;
         }
     }
 
