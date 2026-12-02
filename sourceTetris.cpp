@@ -103,6 +103,10 @@ public:
                 if (shape[i][j] != ' ')
                     board[y + i][x + j] = ' ';
     }
+
+    char getCell(int i, int j) const {
+        return shape[i][j];
+    }
 };
 
 class BlockI : public Blocks {
@@ -234,7 +238,7 @@ int getBlockColor(char type) {
     }
 }
 
-void draw(bool isPaused = false) {
+void draw(bool isPaused = false, const Blocks* nextBlock = nullptr) {
     static bool firstDraw = true;
     HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
 
@@ -401,8 +405,9 @@ int main() {
 
         initBoard();
         Blocks* currentBlock = spawnRandomBlock();
+        Blocks* nextBlock = spawnRandomBlock();
         currentBlock->placeOnBoard();
-        draw(isPaused);
+        draw(isPaused, nextBlock);
 
         while (1) {
             if (isPaused) {
@@ -410,7 +415,7 @@ int main() {
                     int c = getch();
                     if (c == 'p' || c == 'P') {
                         isPaused = false;
-                        draw(isPaused);
+                        draw(isPaused, nextBlock);
                     } else if (c == 'q' || c == 'Q') {
                         saveHighScore();
                         break;
@@ -426,7 +431,7 @@ int main() {
                 if (c == 'p' || c == 'P') {
                     isPaused = true;
                     currentBlock->placeOnBoard();
-                    draw(isPaused);
+                    draw(isPaused, nextBlock);
                     continue;
                 } else if (c == 32) {
                     // Hard Drop khi bấm phím Space (ASCII 32)
@@ -435,7 +440,8 @@ int main() {
                     removeLine();
 
                     delete currentBlock;
-                    currentBlock = spawnRandomBlock();
+                    currentBlock = nextBlock;
+                    nextBlock = spawnRandomBlock();
 
                     if (!currentBlock->canMove(0, 0)) {
                         currentBlock->placeOnBoard();
@@ -450,7 +456,7 @@ int main() {
                     }
 
                     currentBlock->placeOnBoard();
-                    draw(isPaused);
+                    draw(isPaused, nextBlock);
                     std::this_thread::sleep_for(std::chrono::milliseconds((int)(speed * 1000)));
                     continue;
                 } else if (c == 0 || c == 224) {
@@ -476,7 +482,8 @@ int main() {
                 removeLine();
 
                 delete currentBlock;
-                currentBlock = spawnRandomBlock();
+                currentBlock = nextBlock;
+                nextBlock = spawnRandomBlock();
 
                 if (!currentBlock->canMove(0, 0)) {
                     currentBlock->placeOnBoard();
@@ -492,11 +499,12 @@ int main() {
             }
 
             currentBlock->placeOnBoard();
-            draw(isPaused);
+            draw(isPaused, nextBlock);
             std::this_thread::sleep_for(std::chrono::milliseconds((int)(speed * 1000)));
         }
 
         delete currentBlock;
+        delete nextBlock;
     }
 
     system("cls");
