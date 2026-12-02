@@ -313,13 +313,13 @@ void draw(bool isPaused = false, const Blocks* nextBlock = nullptr) {
 
     cout << "\033[11;34HCONTROLS";
     cout << "\033[12;34H--------------------";
-    cout << "\033[14;34HLEFT  : Move";
-    cout << "\033[15;34HRIGHT : Move";
-    cout << "\033[16;34HUP    : Rotate";
-    cout << "\033[17;34HDOWN  : Move down";
-    cout << "\033[19;34HSPACE : Hard drop";
-
-    cout << "\033[18;34HQ     : Quit";
+    cout << "\033[13;34HLEFT  : Move";
+    cout << "\033[14;34HRIGHT : Move";
+    cout << "\033[15;34HUP    : Rotate";
+    cout << "\033[16;34HDOWN  : Move down";
+    cout << "\033[17;34HSPACE : Hard drop";
+    cout << "\033[18;34HP     : Pause";
+    cout << "\033[19;34HQ     : Quit";
 
     cout << "\033[21;1H\033[K";
     if (isPaused) {
