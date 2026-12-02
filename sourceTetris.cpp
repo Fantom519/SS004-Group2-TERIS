@@ -409,49 +409,94 @@ bool showStartMenu() {
     }
 }
 
+// Xử lý màn hình Game Over & tùy chọn Chơi lại ngay (R) hoặc Về Menu (M)
+bool handleGameOver() {
+    saveHighScore();
+    Sleep(300);
+    while (kbhit()) getch();
+
+    cout << "\033[21;1H\033[K========================================" << endl;
+    cout << "\033[K               GAME OVER!               " << endl;
+    cout << "\033[K  Diem cua ban: " << score << " | Ky luc: " << highScore << endl;
+    cout << "\033[K  [R] Choi lai ngay  |  [M] Ve Menu     " << endl;
+    cout << "\033[K========================================" << endl;
+
+    while (true) {
+        int key = getch();
+        if (key == 'r' || key == 'R') {
+            system("cls");
+            return true;  // Chơi lại ván mới ngay lập tức
+        }
+        if (key == 'm' || key == 'M' || key == 27) {
+            return false; // Quay về màn hình Menu chính
+        }
+    }
+}
+
 int main() {
     srand((unsigned int)time(0));
     hideCursor();
     highScore = loadHighScore();
 
     while (showStartMenu()) {
-        score = 0;
-        speed = 0.5;
-        bool isPaused = false;
+        bool playAgain = true;
 
-        initBoard();
-        Blocks* currentBlock = spawnRandomBlock();
-        Blocks* nextBlock = spawnRandomBlock();
-        currentBlock->placeOnBoard();
-        draw(nextBlock, isPaused);
+        while (playAgain) {
+            playAgain = false;
+            score = 0;
+            speed = 0.5;
+            bool isPaused = false;
 
-        while (1) {
-            if (isPaused) {
+            initBoard();
+            Blocks* currentBlock = spawnRandomBlock();
+            Blocks* nextBlock = spawnRandomBlock();
+            currentBlock->placeOnBoard();
+            draw(nextBlock, isPaused);
+
+            while (1) {
+                if (isPaused) {
+                    if (kbhit()) {
+                        int c = getch();
+                        if (c == 'p' || c == 'P') {
+                            isPaused = false;
+                            draw(nextBlock, isPaused);
+                        } else if (c == 'q' || c == 'Q') {
+                            saveHighScore();
+                            break;
+                        }
+                    }
+                    Sleep(50);
+                    continue;
+                }
+
+                currentBlock->clearFromBoard();
                 if (kbhit()) {
                     int c = getch();
                     if (c == 'p' || c == 'P') {
-                        isPaused = false;
+                        isPaused = true;
+                        currentBlock->placeOnBoard();
                         draw(nextBlock, isPaused);
+                        continue;
+                    } else if (c == 32) {
+                        // Phím Space - Hard Drop
+                        int droppedRows = currentBlock->hardDrop();
+                        score += droppedRows * 2;
+                    } else if (c == 0 || c == 224) {
+                        c = getch();
+                        if (c == 75) currentBlock->moveLeft();
+                        if (c == 77) currentBlock->moveRight();
+                        if (c == 80) currentBlock->moveDown();
+                        if (c == 72) currentBlock->rotate(); // Gọi đa hình
                     } else if (c == 'q' || c == 'Q') {
+                        currentBlock->placeOnBoard();
                         saveHighScore();
                         break;
                     }
                 }
-                Sleep(50);
-                continue;
-            }
 
-            currentBlock->clearFromBoard();
-            if (kbhit()) {
-                int c = getch();
-                if (c == 'p' || c == 'P') {
-                    isPaused = true;
-                    currentBlock->placeOnBoard();
-                    draw(nextBlock, isPaused);
-                    continue;
-                } else if (c == 32) {
-                    int droppedRows = currentBlock->hardDrop();
-                    score += droppedRows * 2;
+                if (currentBlock->canMove(0, 1)) {
+                    currentBlock->fallStep();
+                } else {
                     currentBlock->placeOnBoard();
                     removeLine(nextBlock);
 
@@ -462,62 +507,19 @@ int main() {
                     if (!currentBlock->canMove(0, 0)) {
                         currentBlock->placeOnBoard();
                         draw(nextBlock, false);
-                        saveHighScore();
-                        cout << "\033[25;1HGAME OVER! High Score: " << highScore << endl;
-                        cout << "Nhan phim bat ky de ve Menu..." << endl;
-                        Sleep(400);
-                        while (kbhit()) getch();
-                        getch();
+                        playAgain = handleGameOver();
                         break;
                     }
-
-                    currentBlock->placeOnBoard();
-                    draw(nextBlock, isPaused);
-                    std::this_thread::sleep_for(std::chrono::milliseconds((int)(speed * 1000)));
-                    continue;
-                } else if (c == 0 || c == 224) {
-                    c = getch();
-                    if (c == 75) currentBlock->moveLeft();
-                    if (c == 77) currentBlock->moveRight();
-                    if (c == 80) currentBlock->moveDown();
-                    if (c == 72) currentBlock->rotate(); // Gọi đa hình
-                } else if (c == 'q' || c == 'Q') {
-                    currentBlock->placeOnBoard();
-                    saveHighScore();
-                    break;
                 }
-            }
 
-            if (currentBlock->canMove(0, 1)) {
-                currentBlock->fallStep();
-            } else {
                 currentBlock->placeOnBoard();
-                removeLine(nextBlock);
-
-                delete currentBlock;
-                currentBlock = nextBlock;
-                nextBlock = spawnRandomBlock();
-
-                if (!currentBlock->canMove(0, 0)) {
-                    currentBlock->placeOnBoard();
-                    draw(nextBlock, false);
-                    saveHighScore();
-                    cout << "\033[25;1HGAME OVER! High Score: " << highScore << endl;
-                    cout << "Nhan phim bat ky de ve Menu..." << endl;
-                    Sleep(400);
-                    while (kbhit()) getch();
-                    getch();
-                    break;
-                }
+                draw(nextBlock, isPaused);
+                std::this_thread::sleep_for(std::chrono::milliseconds((int)(speed * 1000)));
             }
 
-            currentBlock->placeOnBoard();
-            draw(nextBlock, isPaused);
-            std::this_thread::sleep_for(std::chrono::milliseconds((int)(speed * 1000)));
+            delete currentBlock;
+            delete nextBlock;
         }
-
-        delete currentBlock;
-        delete nextBlock;
     }
 
     system("cls");
