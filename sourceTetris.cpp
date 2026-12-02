@@ -221,15 +221,27 @@ void initBoard() {
             else board[i][j] = ' ';
 }
 
+int getBlockColor(char type) {
+    switch (type) {
+        case 'I': return 11; // Xanh ngoc sang 
+        case 'O': return 14; // Vang sang 
+        case 'T': return 13; // Tim sang 
+        case 'S': return 10; // Xanh la sang 
+        case 'Z': return 12; // Do sang 
+        case 'J': return 9;  // Xanh duong sang 
+        case 'L': return 6;  // vang dam
+        default:  return 7;  
+    }
+}
+
 void draw(bool isPaused = false) {
     static bool firstDraw = true;
+    HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
 
     if (firstDraw) {
         SetConsoleOutputCP(CP_UTF8);
 
-        HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
         DWORD mode = 0;
-
         if (GetConsoleMode(hOut, &mode)) {
             SetConsoleMode(
                 hOut,
@@ -259,8 +271,12 @@ void draw(bool isPaused = false) {
                 cout << "│";
             else if (board[i][j] == ' ' || board[i][j] == '\0')
                 cout << "  ";
-            else
-                cout << "██";
+            else {
+                cout << flush;
+                SetConsoleTextAttribute(hOut, getBlockColor(board[i][j]));
+                cout << "██" << flush;
+                SetConsoleTextAttribute(hOut, 7);
+            }
         }
         cout << "\033[K\n";
     }
